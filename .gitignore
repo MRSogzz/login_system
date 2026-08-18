@@ -1,0 +1,202 @@
+# ============================================================
+# Node.js 相關
+# ============================================================
+
+# 依賴目錄（可透過 package.json 重新安裝）
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 鎖定檔案（視團隊政策決定是否忽略）
+package-lock.json
+# yarn.lock
+# pnpm-lock.yaml
+
+# ============================================================
+# Python 虛擬環境（venv / virtualenv / conda）
+# ============================================================
+
+# Python 虛擬環境目錄
+login/
+env/
+.env/
+.venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Python 編譯檔案
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Conda 環境
+envs/
+.conda/
+
+# ============================================================
+# 環境變數與機密檔案
+# ============================================================
+
+.env
+.env.local
+.env.*.local
+.env.production
+.env.development
+*.secret
+*.key
+*.pem
+*.crt
+*.p12
+
+# ============================================================
+# 日誌檔案
+# ============================================================
+
+logs/
+*.log
+*.log.*
+access.log
+error.log
+combined.log
+
+# ============================================================
+# 作業系統產生檔案
+# ============================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.cab
+*.msi
+*.msm
+*.msp
+
+# Linux
+.directory
+*.pid
+*.lock
+*.socket
+
+# ============================================================
+# IDE / 編輯器
+# ============================================================
+
+# Visual Studio Code
+.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# IntelliJ IDEA / WebStorm / PyCharm
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+.idea_modules/
+
+# Sublime Text
+*.sublime-project
+*.sublime-workspace
+
+# Vim
+*.swp
+*.swo
+*~
+*.un~
+
+# Emacs
+*~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+
+# ============================================================
+# 測試與覆蓋率
+# ============================================================
+
+coverage/
+.nyc_output/
+*.lcov
+*.cov
+*.test
+*.spec
+
+# ============================================================
+# 建置產出
+# ============================================================
+
+dist/
+build/
+out/
+*.tgz
+*.tar.gz
+*.zip
+
+# ============================================================
+# 暫存檔案
+# ============================================================
+
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*.swo
+*.bak
+*.backup
+
+# ============================================================
+# Docker
+# ============================================================
+
+docker-compose.override.yml
+*.dockerignore
+Dockerfile.*.local
+
+# ============================================================
+# 資料庫
+# ============================================================
+
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# ============================================================
+# 其他
+# ============================================================
+
+# 專案特定（可自行增刪）
+.prettierrc
+.eslintrc
+.editorconfig
+.npmrc
+.yarnrc
+.tern-port
+
+# 本地開發工具設定
+.envrc
+.direnv/
+.nvmrc
+.node-version
+.volta/
