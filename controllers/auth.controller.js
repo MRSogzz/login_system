@@ -8,17 +8,15 @@ const config = require('../config');
 const { COMMON_PASSWORDS } = require('../utils/constants');
 const { sha256 } = require('../utils/crypto.util');
 
-// 記憶體鎖（Refresh Token 原子操作）
 const refreshLocks = new Map();
 
 // ============================================================
-// 註冊
+// 註冊（✅ 修正：加入 responsibility）
 // ============================================================
 exports.register = async (req, res) => {
-  const { username, password } = req.body;
+  const { username, password, responsibility = 'employee' } = req.body;
   const genericError = 'Registration failed, please try again later.';
 
-  // 輸入驗證
   if (!username || !password) {
     return res.status(400).json({ error: genericError });
   }
@@ -33,19 +31,14 @@ exports.register = async (req, res) => {
   }
 
   try {
-    // 先執行 Argon2 hash（防止 Timing Enumeration）
     const passwordHash = await passwordService.hash(password);
-
-    // 檢查用戶是否存在
     if (userModel.findByUsername(username)) {
-      // 存在則丟棄 hash，回傳通用錯誤
       return res.status(400).json({ error: genericError });
     }
-
-    // 不存在則儲存
-    const newUser = new userModel.User({ username, passwordHash });
+    // ✅ 傳入 responsibility
+    const newUser = new userModel.User({ username, passwordHash, responsibility });
     userModel.save(newUser);
-    console.log(`[AUDIT] User registered: ${username}`);
+    console.log(`[AUDIT] User registered: ${username} (${responsibility})`);
     res.status(201).json({ message: 'Registration successful.' });
   } catch (err) {
     console.error('Registration error:', err);
@@ -72,9 +65,7 @@ exports.login = async (req, res) => {
     return res.status(401).json({ error: 'Invalid credentials' });
   }
 
-  // 檢查 MFA 鎖定（但統一返回 401，不透露狀態）
   if (mfaLockService.isLocked(user)) {
-    // 記錄失敗但不透露原因
     const delay = loginDelayService.recordFailure(username, ip);
     await new Promise(r => setTimeout(r, delay * 1000));
     return res.status(401).json({ error: 'Invalid credentials' });
@@ -90,7 +81,6 @@ exports.login = async (req, res) => {
 
   loginDelayService.reset(username, ip);
 
-  // MFA 驗證
   if (user.mfaEnabled) {
     if (!mfaCode) {
       return res.status(200).json({ mfaRequired: true });
@@ -103,7 +93,6 @@ exports.login = async (req, res) => {
     mfaLockService.reset(user);
   }
 
-  // 發行 Token
   const accessToken = jwtService.generateAccessToken(user.id);
   const refreshToken = jwtService.generateRefreshToken(user.id);
 
@@ -120,6 +109,7 @@ exports.login = async (req, res) => {
     user: {
       id: user.id,
       username: user.username,
+      responsibility: user.responsibility,
       mfaEnabled: user.mfaEnabled,
     },
   });
@@ -136,15 +126,9 @@ exports.refresh = async (req, res) => {
   }
 
   const tokenHash = sha256(rawToken);
-
-  // 原子鎖：同一 token 只能有一個請求處理
   if (refreshLocks.has(tokenHash)) {
-    try {
-      await refreshLocks.get(tokenHash);
-    } catch {
-      // 忽略
-    }
-    return res.status(409).json({ error: 'Refresh token already processed. Please login again.' });
+    try { await refreshLocks.get(tokenHash); } catch {}
+    return res.status(409).json({ error: 'Refresh token already used. Please login again.' });
   }
 
   let lockResolve;
@@ -154,9 +138,7 @@ exports.refresh = async (req, res) => {
   try {
     const result = jwtService.verifyRefreshToken(rawToken);
     if (!result.valid) {
-      // Token 不存在或已撤銷
       if (result.decoded && result.reason === 'revoked') {
-        // 檢查 family 是否仍活躍 → 判定為重放攻擊
         const familyId = result.decoded.familyId;
         if (jwtService.isFamilyActive(familyId)) {
           console.warn(`[SECURITY] Reuse detected, revoking family ${familyId}`);
@@ -175,7 +157,6 @@ exports.refresh = async (req, res) => {
       return res.status(401).json({ error: 'User not found' });
     }
 
-    // 正常輪換：撤銷舊 Token，發行新 Token（同一 family）
     const newJti = crypto.randomUUID();
     jwtService.revokeRefreshToken(rawToken, newJti);
     const newRefreshToken = jwtService.generateRefreshToken(user.id, stored.familyId);
@@ -220,6 +201,7 @@ exports.me = async (req, res) => {
   res.json({
     id: user.id,
     username: user.username,
+    responsibility: user.responsibility,
     mfaEnabled: user.mfaEnabled,
   });
 };

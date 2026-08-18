@@ -3,227 +3,511 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>會員系統測試頁面</title>
+  <title>完整功能測試 – 認證與權限系統</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 20px; }
-    .container { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 20px; }
-    .card { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 20px; flex: 1 1 300px; }
-    h2 { margin-top: 0; border-bottom: 2px solid #4CAF50; padding-bottom: 10px; }
-    label { display: block; margin: 10px 0 5px; font-weight: bold; }
-    input, button { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; }
-    button { background: #4CAF50; color: white; border: none; cursor: pointer; font-weight: bold; }
-    button:hover { background: #45a049; }
-    .status { background: #f0f0f0; padding: 10px; border-radius: 4px; white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow-y: auto; font-size: 12px; }
-    .error { color: #d32f2f; }
-    .success { color: #2e7d32; }
-    .mfa-qr { max-width: 200px; display: block; margin: 10px auto; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
+    .container { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+    .card { background: #fff; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); padding: 20px; display: flex; flex-direction: column; }
+    .card h2 { margin-top: 0; border-bottom: 2px solid #4CAF50; padding-bottom: 10px; font-size: 1.2rem; }
+    .card .status { background: #f5f5f5; padding: 10px; border-radius: 6px; font-size: 13px; white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow-y: auto; margin-top: 10px; font-family: monospace; }
+    .card .status.error { background: #ffebee; color: #c62828; }
+    .card .status.success { background: #e8f5e9; color: #2e7d32; }
+    label { display: block; margin: 8px 0 4px; font-weight: 600; font-size: 14px; }
+    input, select, button { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 6px; font-size: 14px; }
+    button { background: #4CAF50; color: white; font-weight: bold; border: none; cursor: pointer; transition: 0.2s; }
+    button:hover { background: #388E3C; }
+    button.danger { background: #e53935; }
+    button.danger:hover { background: #c62828; }
+    button.warning { background: #ff9800; }
+    button.warning:hover { background: #e65100; }
+    button.info { background: #2196F3; }
+    button.info:hover { background: #0d47a1; }
+    button.purple { background: #9c27b0; }
+    button.purple:hover { background: #6a1b9a; }
+    button.teal { background: #00897b; }
+    button.teal:hover { background: #004d40; }
+    .row { display: flex; gap: 8px; }
+    .row button { flex: 1; }
+    .mfa-qr { max-width: 180px; display: block; margin: 10px auto; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; }
+    .badge.admin { background: #e53935; color: #fff; }
+    .badge.ceo { background: #6a1b9a; color: #fff; }
+    .badge.lead { background: #ff9800; color: #fff; }
+    .badge.prof { background: #2196F3; color: #fff; }
+    .badge.employee { background: #4CAF50; color: #fff; }
+    .badge.intern { background: #9e9e9e; color: #fff; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- 狀態與用戶資訊 -->
-    <div class="card">
-      <h2>當前狀態</h2>
-      <p><strong>Access Token:</strong> <span id="accessTokenDisplay">未登入</span></p>
-      <p><strong>用戶資訊:</strong> <span id="userInfo">請先登入</span></p>
-      <button id="btnLogout" style="background:#f44336;">登出</button>
-      <button id="btnMe" style="background:#2196F3;">取得個人資訊</button>
-    </div>
 
-    <!-- 註冊 -->
-    <div class="card">
-      <h2>註冊</h2>
-      <label>使用者名稱</label>
-      <input id="regUsername" placeholder="至少3字元">
-      <label>密碼</label>
-      <input id="regPassword" type="password" placeholder="至少12字元">
-      <button id="btnRegister">註冊</button>
-      <div id="regStatus" class="status"></div>
-    </div>
+<div class="container" id="app">
 
-    <!-- 登入 -->
-    <div class="card">
-      <h2>登入</h2>
-      <label>使用者名稱</label>
-      <input id="loginUsername" placeholder="請輸入帳號">
-      <label>密碼</label>
-      <input id="loginPassword" type="password" placeholder="請輸入密碼">
-      <label>MFA 驗證碼 (若已啟用)</label>
-      <input id="loginMfa" placeholder="6位數字" maxlength="6">
-      <button id="btnLogin">登入</button>
-      <div id="loginStatus" class="status"></div>
+  <!-- 狀態列 -->
+  <div class="card" style="grid-column: 1 / -1;">
+    <h2>📊 系統狀態</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
+      <div><strong>Access Token:</strong> <span id="tokenDisplay" style="font-family:monospace;font-size:13px;">無</span></div>
+      <div><strong>使用者:</strong> <span id="userDisplay">未登入</span></div>
+      <div><strong>職責:</strong> <span id="roleDisplay">-</span></div>
+      <div><strong>MFA:</strong> <span id="mfaDisplay">❌</span></div>
+      <div style="margin-left: auto; display: flex; gap: 8px;">
+        <button id="btnRefreshStatus" class="info" style="width:auto; padding:6px 16px;">🔄 更新</button>
+        <button id="btnLogout" class="danger" style="width:auto; padding:6px 16px;">🚪 登出</button>
+      </div>
     </div>
-
-    <!-- MFA 設定 -->
-    <div class="card">
-      <h2>MFA 設定</h2>
-      <button id="btnMfaSetup" style="background:#ff9800;">設定 MFA</button>
-      <div id="mfaSetupStatus" class="status"></div>
-      <div id="qrContainer"></div>
-      <hr>
-      <label>輸入 MFA 驗證碼以啟用</label>
-      <input id="mfaVerifyCode" placeholder="6位數字" maxlength="6">
-      <button id="btnMfaVerify" style="background:#9c27b0;">啟用 MFA</button>
-      <div id="mfaVerifyStatus" class="status"></div>
-    </div>
+    <div id="globalStatus" class="status" style="margin-top:10px;"></div>
   </div>
 
-  <script>
-    const API_BASE = '/api/auth';
-    let accessToken = localStorage.getItem('accessToken') || null;
-    let mfaSecret = null;
+  <!-- 註冊 -->
+  <div class="card">
+    <h2>📝 註冊</h2>
+    <label>帳號</label>
+    <input id="regUsername" placeholder="至少3字元">
+    <label>密碼</label>
+    <input id="regPassword" type="password" placeholder="至少12字元">
+    <label>職責</label>
+    <select id="regRole">
+      <option value="intern">實習生</option>
+      <option value="employee" selected>一般員工</option>
+      <option value="engineer">工程師</option>
+      <option value="hr_specialist">人資專員</option>
+      <option value="tech_lead">技術主管</option>
+      <option value="hr_lead">人資主管</option>
+      <option value="ceo">執行長</option>
+      <option value="cfo">財務長</option>
+      <option value="super_admin">超級管理員</option>
+    </select>
+    <button id="btnRegister">註冊</button>
+    <div id="regStatus" class="status"></div>
+  </div>
 
-    function updateUI() {
-      document.getElementById('accessTokenDisplay').textContent = accessToken ? `${accessToken.substring(0, 20)}...` : '無';
-      if (accessToken) fetchUserInfo();
-      else document.getElementById('userInfo').textContent = '未登入';
+  <!-- 登入 -->
+  <div class="card">
+    <h2>🔑 登入</h2>
+    <label>帳號</label>
+    <input id="loginUsername">
+    <label>密碼</label>
+    <input id="loginPassword" type="password">
+    <label>MFA 驗證碼 (若已啟用)</label>
+    <input id="loginMfa" placeholder="6位數字" maxlength="6">
+    <button id="btnLogin">登入</button>
+    <div id="loginStatus" class="status"></div>
+  </div>
+
+  <!-- MFA 設定 -->
+  <div class="card">
+    <h2>🔐 MFA 設定</h2>
+    <button id="btnMfaSetup" class="warning">設定 MFA</button>
+    <div id="mfaSetupStatus" class="status"></div>
+    <div id="qrContainer"></div>
+    <hr>
+    <label>輸入驗證碼啟用</label>
+    <input id="mfaVerifyCode" maxlength="6">
+    <button id="btnMfaVerify" class="purple">啟用 MFA</button>
+    <div id="mfaVerifyStatus" class="status"></div>
+  </div>
+
+  <!-- 使用者操作 -->
+  <div class="card">
+    <h2>👤 使用者操作</h2>
+    <button id="btnGetMe" class="info">📋 檢視自己資料</button>
+    <button id="btnUpdateMe" class="info">✏️ 修改自己資料</button>
+    <button id="btnDeptUsers" class="info">🏢 檢視部門人員</button>
+    <button id="btnAllUsers" class="info">👥 列出所有使用者</button>
+    <div id="userStatus" class="status"></div>
+  </div>
+
+  <!-- 管理功能 -->
+  <div class="card">
+    <h2>⚙️ 管理功能</h2>
+    <button id="btnDeleteUser" class="danger">🗑️ 刪除使用者</button>
+    <button id="btnChangeRole" class="warning">🔄 變更職責</button>
+    <button id="btnSystemLogs" class="teal">📜 檢視日誌</button>
+    <button id="btnSystemBackup" class="teal">💾 系統備份</button>
+    <button id="btnSystemMaintenance" class="teal">🔧 系統維護</button>
+    <div id="adminStatus" class="status"></div>
+  </div>
+
+  <!-- 專案管理 -->
+  <div class="card">
+    <h2>📁 專案管理</h2>
+    <button id="btnCreateProject" class="warning">➕ 建立專案</button>
+    <button id="btnListProjects" class="info">📋 列出專案</button>
+    <button id="btnManageTask" class="info">📋 管理任務</button>
+    <div id="projectStatus" class="status"></div>
+  </div>
+
+  <!-- 財務與人事 -->
+  <div class="card">
+    <h2>💰 財務 & 人事</h2>
+    <button id="btnFinanceView" class="info">📊 檢視財務</button>
+    <button id="btnFinanceApprove" class="warning">✅ 財務審核</button>
+    <button id="btnHrRecruit" class="info">👔 招募</button>
+    <button id="btnAssignRole" class="purple">🎯 分配職責</button>
+    <div id="financeHrStatus" class="status"></div>
+  </div>
+
+</div>
+
+<script>
+// ============================================================
+// 全域設定
+// ============================================================
+const API_BASE = '/api/auth';
+let accessToken = localStorage.getItem('accessToken') || null;
+let currentUser = null;
+let mfaSecret = null;
+
+// ============================================================
+// 輔助函式
+// ============================================================
+function setStatus(id, msg, isError = false) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'status ' + (isError ? 'error' : 'success');
+}
+
+function setGlobalStatus(msg, isError = false) {
+  setStatus('globalStatus', msg, isError);
+}
+
+function getHeaders() {
+  return { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json' };
+}
+
+async function apiCall(method, path, body = null) {
+  const opts = { method, headers: getHeaders() };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(`${API_BASE}${path}`, opts);
+  const data = await res.json();
+  return { res, data };
+}
+
+function updateUI() {
+  const tokenSpan = document.getElementById('tokenDisplay');
+  tokenSpan.textContent = accessToken ? accessToken.substring(0, 20) + '...' : '無';
+  if (accessToken) {
+    fetchMe();
+  } else {
+    document.getElementById('userDisplay').textContent = '未登入';
+    document.getElementById('roleDisplay').textContent = '-';
+    document.getElementById('mfaDisplay').textContent = '❌';
+  }
+}
+
+async function fetchMe() {
+  try {
+    const { res, data } = await apiCall('GET', '/me');
+    if (res.ok) {
+      currentUser = data;
+      document.getElementById('userDisplay').textContent = data.username;
+      document.getElementById('roleDisplay').textContent = data.responsibility || '未設定';
+      document.getElementById('mfaDisplay').textContent = data.mfaEnabled ? '✅' : '❌';
+    } else {
+      setGlobalStatus('❌ 無法取得使用者資訊: ' + (data.error || '未知錯誤'), true);
     }
+  } catch (e) {
+    setGlobalStatus('❌ 網路錯誤: ' + e.message, true);
+  }
+}
 
-    async function fetchUserInfo() {
-      try {
-        const res = await fetch(`${API_BASE}/me`, {
-          headers: { 'Authorization': `Bearer ${accessToken}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          document.getElementById('userInfo').textContent = `${data.username} (ID: ${data.id}) MFA: ${data.mfaEnabled ? '已啟用' : '未啟用'}`;
-        } else {
-          document.getElementById('userInfo').textContent = '無法取得資訊';
-        }
-      } catch {
-        document.getElementById('userInfo').textContent = '請求失敗';
-      }
-    }
+// ============================================================
+// 事件綁定（所有功能）
+// ============================================================
 
-    function setStatus(elementId, message, isError = false) {
-      const el = document.getElementById(elementId);
-      el.textContent = message;
-      el.className = 'status ' + (isError ? 'error' : 'success');
-    }
-
-    // 註冊
-    document.getElementById('btnRegister').addEventListener('click', async () => {
-      const username = document.getElementById('regUsername').value.trim();
-      const password = document.getElementById('regPassword').value.trim();
-      if (!username || !password) { setStatus('regStatus', '請填寫完整資料', true); return; }
-      try {
-        const res = await fetch(`${API_BASE}/register`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
-        });
-        const data = await res.json();
-        if (res.ok) setStatus('regStatus', '註冊成功！請前往登入');
-        else setStatus('regStatus', `${data.error || '註冊失敗'}`, true);
-      } catch (err) {
-        setStatus('regStatus', `網路錯誤: ${err.message}`, true);
-      }
+// 註冊
+document.getElementById('btnRegister').addEventListener('click', async () => {
+  const username = document.getElementById('regUsername').value.trim();
+  const password = document.getElementById('regPassword').value.trim();
+  const responsibility = document.getElementById('regRole').value;
+  if (!username || !password) { setStatus('regStatus', '請填寫完整', true); return; }
+  try {
+    const res = await fetch(`${API_BASE}/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, responsibility })
     });
+    const data = await res.json();
+    if (res.ok) setStatus('regStatus', '✅ 註冊成功！', false);
+    else setStatus('regStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('regStatus', `❌ ${e.message}`, true); }
+});
 
-    // 登入
-    document.getElementById('btnLogin').addEventListener('click', async () => {
-      const username = document.getElementById('loginUsername').value.trim();
-      const password = document.getElementById('loginPassword').value.trim();
-      const mfaCode = document.getElementById('loginMfa').value.trim();
-      if (!username || !password) { setStatus('loginStatus', '請填寫使用者名稱和密碼', true); return; }
-      try {
-        const res = await fetch(`${API_BASE}/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password, mfaCode })
-        });
-        const data = await res.json();
-        if (res.status === 200 && data.mfaRequired) {
-          setStatus('loginStatus', '需要輸入 MFA 驗證碼，請填寫後再次登入');
-          return;
-        }
-        if (res.ok) {
-          accessToken = data.accessToken;
-          localStorage.setItem('accessToken', accessToken);
-          setStatus('loginStatus', `登入成功！歡迎 ${data.user.username}`);
-          updateUI();
-          document.getElementById('loginPassword').value = '';
-          document.getElementById('loginMfa').value = '';
-        } else {
-          setStatus('loginStatus', `${data.error || '登入失敗'}`, true);
-        }
-      } catch (err) {
-        setStatus('loginStatus', `網路錯誤: ${err.message}`, true);
-      }
+// 登入
+document.getElementById('btnLogin').addEventListener('click', async () => {
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value.trim();
+  const mfaCode = document.getElementById('loginMfa').value.trim();
+  if (!username || !password) { setStatus('loginStatus', '請填寫帳密', true); return; }
+  try {
+    const res = await fetch(`${API_BASE}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, mfaCode })
     });
-
-    // 登出
-    document.getElementById('btnLogout').addEventListener('click', async () => {
-      if (!accessToken) return;
-      try {
-        await fetch(`${API_BASE}/logout`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${accessToken}` }
-        });
-      } catch {}
-      accessToken = null;
-      localStorage.removeItem('accessToken');
-      document.getElementById('userInfo').textContent = '已登出';
+    const data = await res.json();
+    if (res.status === 200 && data.mfaRequired) {
+      setStatus('loginStatus', '⚠️ 需要輸入 MFA 驗證碼，請填寫後再次登入');
+      return;
+    }
+    if (res.ok) {
+      accessToken = data.accessToken;
+      localStorage.setItem('accessToken', accessToken);
+      setStatus('loginStatus', `✅ 登入成功！歡迎 ${data.user.username}`, false);
       updateUI();
-      setStatus('loginStatus', '已登出');
-    });
+      document.getElementById('loginPassword').value = '';
+      document.getElementById('loginMfa').value = '';
+    } else {
+      setStatus('loginStatus', `❌ ${data.error}`, true);
+    }
+  } catch (e) { setStatus('loginStatus', `❌ ${e.message}`, true); }
+});
 
-    // 取得個人資訊
-    document.getElementById('btnMe').addEventListener('click', async () => {
-      if (!accessToken) { setStatus('loginStatus', '請先登入', true); return; }
-      await fetchUserInfo();
-    });
+// 登出
+document.getElementById('btnLogout').addEventListener('click', async () => {
+  if (accessToken) {
+    try {
+      await fetch(`${API_BASE}/logout`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${accessToken}` }
+      });
+    } catch {}
+  }
+  accessToken = null;
+  localStorage.removeItem('accessToken');
+  currentUser = null;
+  updateUI();
+  setGlobalStatus('已登出');
+});
 
-    // MFA 設定
-    document.getElementById('btnMfaSetup').addEventListener('click', async () => {
-      if (!accessToken) { setStatus('mfaSetupStatus', '請先登入', true); return; }
-      try {
-        const res = await fetch(`${API_BASE}/mfa/setup`, {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${accessToken}` }
-        });
-        const data = await res.json();
-        if (res.ok) {
-          mfaSecret = data.secret;
-          setStatus('mfaSetupStatus', 'MFA 設定成功，請掃描 QR Code 並輸入驗證碼啟用');
-          document.getElementById('qrContainer').innerHTML = `<img src="${data.qrCode}" class="mfa-qr" alt="QR Code"><p>Secret: <strong>${data.secret}</strong></p>`;
-        } else {
-          setStatus('mfaSetupStatus', `${data.error || '設定失敗'}`, true);
-        }
-      } catch (err) {
-        setStatus('mfaSetupStatus', `網路錯誤: ${err.message}`, true);
-      }
-    });
+// 更新狀態
+document.getElementById('btnRefreshStatus').addEventListener('click', () => {
+  if (accessToken) updateUI();
+  else setGlobalStatus('請先登入', true);
+});
 
-    // 啟用 MFA
-    document.getElementById('btnMfaVerify').addEventListener('click', async () => {
-      if (!accessToken) { setStatus('mfaVerifyStatus', '請先登入', true); return; }
-      const code = document.getElementById('mfaVerifyCode').value.trim();
-      if (!code) { setStatus('mfaVerifyStatus', '請輸入 6 位驗證碼', true); return; }
-      try {
-        const res = await fetch(`${API_BASE}/mfa/verify`, {
-          method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${accessToken}`
-          },
-          body: JSON.stringify({ mfaCode: code })
-        });
-        const data = await res.json();
-        if (res.ok) {
-          setStatus('mfaVerifyStatus', 'MFA 已成功啟用！');
-          document.getElementById('qrContainer').innerHTML = '';
-          mfaSecret = null;
-          fetchUserInfo();
-        } else {
-          setStatus('mfaVerifyStatus', `${data.error || '啟用失敗'}`, true);
-        }
-      } catch (err) {
-        setStatus('mfaVerifyStatus', `網路錯誤: ${err.message}`, true);
-      }
-    });
+// ============================================================
+// MFA 設定
+// ============================================================
+document.getElementById('btnMfaSetup').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('mfaSetupStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('POST', '/mfa/setup');
+    if (res.ok) {
+      mfaSecret = data.secret;
+      setStatus('mfaSetupStatus', '✅ 請掃描 QR Code 並輸入驗證碼啟用', false);
+      document.getElementById('qrContainer').innerHTML = `<img src="${data.qrCode}" class="mfa-qr"><p>Secret: <strong>${data.secret}</strong></p>`;
+    } else {
+      setStatus('mfaSetupStatus', `❌ ${data.error}`, true);
+    }
+  } catch (e) { setStatus('mfaSetupStatus', `❌ ${e.message}`, true); }
+});
 
-    updateUI();
-  </script>
+document.getElementById('btnMfaVerify').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('mfaVerifyStatus', '請先登入', true); return; }
+  const code = document.getElementById('mfaVerifyCode').value.trim();
+  if (!code) { setStatus('mfaVerifyStatus', '請輸入驗證碼', true); return; }
+  try {
+    const { res, data } = await apiCall('POST', '/mfa/verify', { mfaCode: code });
+    if (res.ok) {
+      setStatus('mfaVerifyStatus', '✅ MFA 已啟用', false);
+      document.getElementById('qrContainer').innerHTML = '';
+      updateUI();
+    } else {
+      setStatus('mfaVerifyStatus', `❌ ${data.error}`, true);
+    }
+  } catch (e) { setStatus('mfaVerifyStatus', `❌ ${e.message}`, true); }
+});
+
+// ============================================================
+// 使用者操作
+// ============================================================
+document.getElementById('btnGetMe').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('userStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('GET', '/me');
+    if (res.ok) setStatus('userStatus', JSON.stringify(data, null, 2), false);
+    else setStatus('userStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('userStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnUpdateMe').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('userStatus', '請先登入', true); return; }
+  const newUsername = prompt('請輸入新的使用者名稱 (留空取消)');
+  if (newUsername === null) return;
+  try {
+    const { res, data } = await apiCall('PUT', '/users/me', { username: newUsername });
+    if (res.ok) { setStatus('userStatus', '✅ 更新成功', false); updateUI(); }
+    else setStatus('userStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('userStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnDeptUsers').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('userStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('GET', '/users/department');
+    if (res.ok) setStatus('userStatus', JSON.stringify(data, null, 2), false);
+    else setStatus('userStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('userStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnAllUsers').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('userStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('GET', '/admin/users');
+    if (res.ok) setStatus('userStatus', JSON.stringify(data, null, 2), false);
+    else setStatus('userStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('userStatus', `❌ ${e.message}`, true); }
+});
+
+// ============================================================
+// 管理功能
+// ============================================================
+document.getElementById('btnDeleteUser').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('adminStatus', '請先登入', true); return; }
+  const userId = prompt('請輸入要刪除的使用者 ID (從列出使用者中取得)');
+  if (!userId) return;
+  try {
+    const { res, data } = await apiCall('DELETE', `/admin/users/${userId}`);
+    if (res.ok) setStatus('adminStatus', '✅ ' + data.message, false);
+    else setStatus('adminStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('adminStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnChangeRole').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('adminStatus', '請先登入', true); return; }
+  const userId = prompt('請輸入使用者 ID 或使用者名稱');
+  if (!userId) return;
+  const newRole = prompt('請輸入新職責 (intern, employee, engineer, hr_specialist, tech_lead, hr_lead, ceo, cfo, super_admin)');
+  if (!newRole) return;
+  try {
+    const { res, data } = await apiCall('PUT', `/admin/users/${userId}/responsibility`, { responsibility: newRole });
+    if (res.ok) {
+      setStatus('adminStatus', '✅ ' + data.message, false);
+      updateUI();
+    } else setStatus('adminStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('adminStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnSystemLogs').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('adminStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('GET', '/system/logs');
+    if (res.ok) setStatus('adminStatus', JSON.stringify(data, null, 2), false);
+    else setStatus('adminStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('adminStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnSystemBackup').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('adminStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('POST', '/system/backup');
+    if (res.ok) setStatus('adminStatus', '✅ ' + data.message, false);
+    else setStatus('adminStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('adminStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnSystemMaintenance').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('adminStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('POST', '/system/maintenance');
+    if (res.ok) setStatus('adminStatus', '✅ ' + data.message, false);
+    else setStatus('adminStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('adminStatus', `❌ ${e.message}`, true); }
+});
+
+// ============================================================
+// 專案管理
+// ============================================================
+document.getElementById('btnCreateProject').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('projectStatus', '請先登入', true); return; }
+  const name = prompt('請輸入專案名稱');
+  if (!name) return;
+  const desc = prompt('請輸入專案描述 (選填)') || '';
+  try {
+    const { res, data } = await apiCall('POST', '/projects', { name, description: desc });
+    if (res.ok) setStatus('projectStatus', '✅ 專案建立成功', false);
+    else setStatus('projectStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('projectStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnListProjects').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('projectStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('GET', '/projects');
+    if (res.ok) setStatus('projectStatus', JSON.stringify(data, null, 2), false);
+    else setStatus('projectStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('projectStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnManageTask').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('projectStatus', '請先登入', true); return; }
+  const projectId = prompt('請輸入專案 ID');
+  if (!projectId) return;
+  const action = prompt('請輸入動作 (add/complete/delete)');
+  if (!action) return;
+  try {
+    const { res, data } = await apiCall('PUT', `/projects/${projectId}/tasks`, { task: 'test', action });
+    if (res.ok) setStatus('projectStatus', '✅ ' + data.message, false);
+    else setStatus('projectStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('projectStatus', `❌ ${e.message}`, true); }
+});
+
+// ============================================================
+// 財務與人事
+// ============================================================
+document.getElementById('btnFinanceView').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('financeHrStatus', '請先登入', true); return; }
+  try {
+    const { res, data } = await apiCall('GET', '/finance');
+    if (res.ok) setStatus('financeHrStatus', JSON.stringify(data, null, 2), false);
+    else setStatus('financeHrStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('financeHrStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnFinanceApprove').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('financeHrStatus', '請先登入', true); return; }
+  const id = prompt('請輸入財務單號') || 'F2024001';
+  const status = prompt('請輸入審核狀態 (approved/rejected)') || 'approved';
+  try {
+    const { res, data } = await apiCall('POST', '/finance/approve', { id, status });
+    if (res.ok) setStatus('financeHrStatus', '✅ ' + data.message, false);
+    else setStatus('financeHrStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('financeHrStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnHrRecruit').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('financeHrStatus', '請先登入', true); return; }
+  const username = prompt('請輸入新員工帳號');
+  if (!username) return;
+  const password = prompt('請輸入密碼 (至少12字元)') || 'testpassword123';
+  const role = prompt('請輸入職責 (employee, engineer, hr_specialist)') || 'employee';
+  try {
+    const { res, data } = await apiCall('POST', '/hr/recruit', { username, password, responsibility: role });
+    if (res.ok) setStatus('financeHrStatus', '✅ ' + data.message, false);
+    else setStatus('financeHrStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('financeHrStatus', `❌ ${e.message}`, true); }
+});
+
+document.getElementById('btnAssignRole').addEventListener('click', async () => {
+  if (!accessToken) { setStatus('financeHrStatus', '請先登入', true); return; }
+  const userId = prompt('請輸入使用者 ID');
+  if (!userId) return;
+  const newRole = prompt('請輸入新職責 (intern, employee, engineer, tech_lead, hr_lead, ceo, cfo, super_admin)');
+  if (!newRole) return;
+  try {
+    const { res, data } = await apiCall('PUT', `/admin/users/${userId}/role`, { responsibility: newRole });
+    if (res.ok) { setStatus('financeHrStatus', '✅ ' + data.message, false); updateUI(); }
+    else setStatus('financeHrStatus', `❌ ${data.error}`, true);
+  } catch (e) { setStatus('financeHrStatus', `❌ ${e.message}`, true); }
+});
+
+// ============================================================
+// 初始化
+// ============================================================
+updateUI();
+</script>
 </body>
 </html>

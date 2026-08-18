@@ -19,34 +19,59 @@
 
 ---
 
+## 功能列表
+
+| 功能 | 說明 |
+|------|------|
+| 使用者註冊 | 支援帳號註冊，可指定初始職責（預設為一般員工），內建密碼強度檢查與常見弱密碼黑名單（Top 200+） |
+| 使用者登入 | 支援帳號密碼登入，整合 MFA 驗證流程，具備漸進式延遲與全域風險分數防護 |
+| Access Token | 短期 JWT（15 分鐘），儲存於前端記憶體 |
+| Refresh Token | 長期 Token（7 天），儲存於 HttpOnly Cookie，並以 SHA-256 雜湊儲存 |
+| Refresh Token 輪換 | 每次刷新自動輪換，舊 Token 立即撤銷，並記錄取代關係 |
+| Refresh Token 重放檢測 | 偵測到舊 Token 重複使用，自動撤銷整個 Token Family，強制重新登入 |
+| MFA 多因素認證 | TOTP（RFC 6238），支援 Google Authenticator、Authy 等應用程式 |
+| MFA 設定流程 | 產生 QR Code 與 Secret，驗證後啟用，Secret 以 AES-256-GCM 加密儲存 |
+| 職責導向權限管理（RBAC） | 基於職責（Responsibility）的權限控制，支援繼承、層級管理與資源所有權檢查 |
+| 登出功能 | 撤銷 Refresh Token，清除 Cookie |
+| 使用者資訊查詢 | 取得當前登入使用者基本資料與職責資訊 |
+
+---
+
 ## 專案結構 Project Structure
 
 ```
 project-root/
 ├── .env                          # 環境變數設定
-├── package.json                  # 相依套件設定
+├── package.json                  # 相依套件
 ├── server.js                     # 應用程式進入點
 ├── config/
 │   └── index.js                  # 集中式設定管理
 ├── models/
-│   ├── user.model.js             # 使用者資料模型
-│   ├── refreshToken.model.js     # Refresh Token 資料模型
-│   └── loginAttempt.model.js     # 登入嘗試紀錄模型
+│   ├── user.model.js             # 使用者資料模型（含權限輔助方法）
+│   ├── role.model.js             # 職責與權限定義
+│   ├── refreshToken.model.js     # Refresh Token 資料模型（含軟刪除）
+│   └── loginAttempt.model.js     # 登入嘗試紀錄（漸進延遲）
 ├── services/
-│   ├── password.service.js       # 密碼雜湊 / 驗證邏輯
+│   ├── password.service.js       # 密碼雜湊 / 驗證（Argon2id + Pepper）
 │   ├── jwt.service.js            # JWT 簽發 / 驗證邏輯
-│   ├── totp.service.js           # TOTP（MFA）邏輯
-│   ├── loginDelay.service.js     # 漸進式延遲 / 風險分數
+│   ├── totp.service.js           # TOTP（MFA）邏輯（含加密）
+│   ├── loginDelay.service.js     # 漸進式延遲與全域風險分數
 │   └── mfaLock.service.js        # MFA 鎖定機制
 ├── controllers/
 │   ├── auth.controller.js        # 註冊 / 登入 / 登出 / 刷新
-│   └── mfa.controller.js         # MFA 設定 / 驗證
+│   ├── mfa.controller.js         # MFA 設定 / 驗證
+│   ├── admin.controller.js       # 管理功能（使用者列表、刪除、職責更新）
+│   ├── user.controller.js        # 使用者資料操作（個人資料、部門資料）
+│   ├── project.controller.js     # 專案管理（建立、列表、任務）
+│   ├── finance.controller.js     # 財務資料檢視與審核
+│   └── hr.controller.js          # 人事招募與職責分配
 ├── middleware/
 │   ├── authenticate.js           # 身分驗證中介層
+│   ├── authorize.js              # 權限檢查中介層（支援所有權與部門範圍）
 │   ├── rateLimiters.js           # 速率限制中介層
 │   └── errorHandler.js           # 統一錯誤處理
 ├── routes/
-│   └── auth.routes.js            # 路由定義
+│   └── auth.routes.js            # 路由定義（含所有權限保護路由）
 └── utils/
     ├── crypto.util.js            # 加解密輔助函式
     └── constants.js              # 常數（含 Top 200+ 弱密碼黑名單）
@@ -78,23 +103,6 @@ project-root/
 | `utils/constants.js` | 內含 Top 200+ 弱密碼 |
 
 > 以上為程式碼檔案的**存在性 / 完成度**檢查表，並非功能或安全性的自動化測試結果。正式合併或部署前，仍建議針對各檔案進行程式碼審查（Code Review）與單元測試。
-
----
-
-## 功能列表
-
-| 功能 | 說明 |
-|---|---|
-| 使用者註冊 | 支援帳號註冊，內建密碼強度檢查與常見弱密碼黑名單（Top 200+） |
-| 使用者登入 | 支援帳號密碼登入，整合 MFA 驗證流程 |
-| Access Token | 短期 JWT（15 分鐘），儲存於前端記憶體 |
-| Refresh Token | 長期 Token（7 天），儲存於 HttpOnly Cookie |
-| Refresh Token 輪換 | 每次刷新自動輪換，舊 Token 立即撤銷 |
-| Refresh Token 重放檢測 | 偵測到舊 Token 重複使用，自動撤銷整個 Token Family |
-| MFA 多因素認證 | TOTP（RFC 6238），支援 Google Authenticator、Authy 等 |
-| MFA 設定流程 | 產生 QR Code 與 Secret，驗證後啟用 |
-| 登出功能 | 撤銷 Refresh Token，清除 Cookie |
-| 使用者資訊查詢 | 取得當前登入使用者基本資料 |
 
 ---
 
@@ -146,6 +154,30 @@ project-root/
 | V14 | Configuration | 生產環境強制安全配置（TOTP 加密、密鑰長度檢查） |
 
 > 重要說明：本表為 **implementation coverage mapping**（實作範圍對應），並非 ASVS 5.0 certification 或第三方 verification 結果。正式部署前應逐項驗證適用的 ASVS requirements。
+
+---
+
+##  職責權限矩陣
+
+系統預設職責與權限對應如下（✅ 表示擁有該權限）：
+
+| 權限 / 職責 | 實習生 | 一般員工 | 專業人員 | 部門主管 | C-Level | 超級管理員 |
+|-------------|--------|----------|----------|----------|---------|------------|
+| 檢視自己資料 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 修改自己資料 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| 檢視部門資料 | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| 管理部門預算 | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| 建立專案 | ❌ | ❌ | ❌ | ✅ | ✅ | ✅ |
+| 管理專案任務 | ❌ | ❌ | ✅ | ✅ | ✅ | ✅ |
+| 檢視財務資料 | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| 財務審核 | ❌ | ❌ | ❌ | ❌ | ✅(CFO) | ✅ |
+| 人資招募 | ❌ | ❌ | ✅(HR) | ✅(HR) | ✅ | ✅ |
+| 分配職責權限 | ❌ | ❌ | ❌ | ✅(HR) | ✅ | ✅ |
+| 系統維護 | ❌ | ❌ | ❌ | ✅(技術) | ✅ | ✅ |
+| 檢視稽核日誌 | ❌ | ❌ | ❌ | ❌ | ✅ | ✅ |
+| 系統備份還原 | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+
+>  **職責繼承關係**：超級管理員 > C-Level > 部門主管 > 專業人員 > 一般員工 > 實習生，高階職責自動繼承低階職責的所有權限。
 
 ---
 
@@ -216,17 +248,55 @@ npm start
 
 ---
 
-## 🔌 API 端點一覽
+## API 端點一覽
 
-| 方法 | 路徑 | 說明 | 認證 |
-|------|-----|------|------|
-| POST | `/api/auth/register` | 註冊新帳號 | 
-| POST | `/api/auth/login` | 登入（含 MFA）| 
-| POST | `/api/auth/refresh` | 刷新 Access Token | （需 Cookie） |
-| POST | `/api/auth/logout` | 登出 | 
-| GET | `/api/auth/me` | 取得使用者資訊 | 
-| POST | `/api/auth/mfa/setup` | 設定 MFA（產生 QR Code）| 
-| POST | `/api/auth/mfa/verify` | 驗證並啟用 MFA |
+### 公開路由（無需認證）
+
+| 方法 | 路徑 | 說明 |
+|------|------|------|
+| POST | `/api/auth/register` | 註冊新帳號（可指定職責） |
+| POST | `/api/auth/login` | 登入（含 MFA） |
+| POST | `/api/auth/refresh` | 刷新 Access Token |
+
+### 一般使用者路由（需認證）
+
+| 方法 | 路徑 | 說明 |
+|------|------|------|
+| POST | `/api/auth/logout` | 登出 |
+| GET | `/api/auth/me` | 取得自己的個人資料 |
+| PUT | `/api/auth/users/me` | 修改自己的資料 |
+| GET | `/api/auth/users/department` | 檢視部門使用者（需 USER_READ_DEPT） |
+| GET | `/api/auth/admin/users` | 檢視所有使用者（需 USER_READ_ALL） |
+
+### 專案管理
+
+| 方法 | 路徑 | 說明 |
+|------|------|------|
+| POST | `/api/auth/projects` | 建立專案（需 PROJECT_CREATE） |
+| GET | `/api/auth/projects` | 列出專案（需 PROJECT_LIST） |
+| PUT | `/api/auth/projects/:projectId/tasks` | 管理任務（需 PROJECT_TASK） |
+
+### 財務管理
+
+| 方法 | 路徑 | 說明 |
+|------|------|------|
+| GET | `/api/auth/finance` | 檢視財務資料（需 FINANCE_READ） |
+| POST | `/api/auth/finance/approve` | 財務審核（需 FINANCE_APPROVE） |
+
+### 人事管理
+
+| 方法 | 路徑 | 說明 |
+|------|------|------|
+| POST | `/api/auth/hr/recruit` | 人資招募（需 HR_RECRUIT） |
+| PUT | `/api/auth/admin/users/:userId/role` | 分配職責（需 ROLE_ASSIGN） |
+
+### 系統管理
+
+| 方法 | 路徑 | 說明 |
+|------|------|------|
+| POST | `/api/auth/system/maintenance` | 系統維護（需 SYSTEM_MAINTENANCE） |
+| GET | `/api/auth/system/logs` | 檢視稽核日誌（需 SYSTEM_LOGS） |
+| POST | `/api/auth/system/backup` | 系統備份還原（需 SYSTEM_BACKUP） |
 
 ---
 
@@ -249,16 +319,17 @@ npm start
 
 正式部署前請務必確認：
 
-- [ ] 替換記憶體儲存為正式資料庫（PostgreSQL / MongoDB），並啟用連線加密（TLS）
-- [ ] 啟用 HTTPS（TLS 1.2+），設定 HSTS
-- [ ] 設定 `COOKIE_SECURE=true`
-- [ ] 生產環境設定 `COOKIE_SAMESITE=Strict`
-- [ ] 生產環境強制 `ENCRYPT_TOTP_SECRET=true`（已內建 Fail-Fast）
-- [ ] 所有 JWT Secret、Pepper、TOTP 加密金鑰使用密碼學安全隨機字串（≥ 32 bytes）
-- [ ] 完成第三方滲透測試
-- [ ] 建立 Incident Response Plan（資安事件應變計畫）
-- [ ] 設定結構化日誌（Winston / Pino）與監控告警
-- [ ] 實作完整的密碼重設流程（Forgot Password）
+- [  ] 替換記憶體儲存為正式資料庫（PostgreSQL / MongoDB），並啟用連線加密（TLS）
+- [  ] 啟用 HTTPS（TLS 1.2+），設定 HSTS
+- [  ] 設定 `COOKIE_SECURE=true`
+- [  ] 生產環境設定 `COOKIE_SAMESITE=Strict`
+- [  ] 生產環境強制 `ENCRYPT_TOTP_SECRET=true`（已內建 Fail-Fast）
+- [  ] 所有 JWT Secret、Pepper、TOTP 加密金鑰使用密碼學安全隨機字串（≥ 32 bytes）
+- [  ] 完成第三方滲透測試
+- [  ] 建立 Incident Response Plan（資安事件應變計畫）
+- [  ] 設定結構化日誌（Winston / Pino）與監控告警
+- [  ] 實作完整的密碼重設流程（Forgot Password）
+- [  ] 確認權限矩陣符合組織職責劃分
 
 ---
 
